@@ -17,6 +17,7 @@ from reviewspan.models import (
     SessionMode,
     SessionStatus,
     Severity,
+    SuppressedFinding,
     SuppressionReason,
 )
 from reviewspan.review import curate_findings, run_review
@@ -431,6 +432,32 @@ def test_review_local_command_prompts_for_baseline_and_persists_session(
     assert "session-local" in result.stdout
 
 
+def test_local_review_alias_runs_nested_review_command(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("REVIEWSPAN_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr("reviewspan.cli.prompt_local_baseline", lambda: "HEAD")
+    monkeypatch.setattr("reviewspan.cli.validate_local_baseline", lambda repo_root, baseline: None)
+    monkeypatch.setattr("reviewspan.cli.confirm_graph_usage", lambda: False)
+    monkeypatch.setattr(
+        "reviewspan.cli.check_cursor_auth",
+        lambda: ToolStatus(name="cursor-auth", available=True, success=True),
+    )
+    monkeypatch.setattr(
+        "reviewspan.cli.run_review",
+        lambda **kwargs: ReviewSession(
+            id="session-alias",
+            repo_root=str(tmp_path),
+            mode=SessionMode.LOCAL,
+            baseline=kwargs["baseline"],
+        ),
+    )
+
+    result = runner.invoke(app, ["local", "review", "--repo-root", str(tmp_path)])
+
+    assert result.exit_code == 0
+    assert "Running `reviewspan review local`." in result.stdout
+    assert "session-alias" in result.stdout
+
+
 def test_review_local_prints_findings_summary(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("REVIEWSPAN_CACHE_DIR", str(tmp_path))
     monkeypatch.setattr("reviewspan.cli.prompt_local_baseline", lambda: "HEAD")
@@ -472,6 +499,22 @@ def test_review_local_prints_findings_summary(monkeypatch, tmp_path: Path) -> No
                     output="F401 unused import",
                 )
             ],
+            suppressed_findings=[
+                SuppressedFinding(
+                    id="suppressed-1",
+                    source_reviewers=["logic-regression"],
+                    severity=Severity.MODERATE,
+                    path="app/service.py",
+                    line=13,
+                    final_title="Duplicate guard finding",
+                    final_body="Duplicate.",
+                    rationale="Duplicate.",
+                    suggested_fix="Keep strongest finding.",
+                    suppression_reason=SuppressionReason.DUPLICATE,
+                    source_stage="dedupe",
+                    source_reviewer="logic-regression",
+                )
+            ],
         )
 
     monkeypatch.setattr("reviewspan.cli.run_review", fake_run_review)
@@ -486,6 +529,8 @@ def test_review_local_prints_findings_summary(monkeypatch, tmp_path: Path) -> No
     assert "impact context captured" in result.stdout
     assert "Analyzer Results" in result.stdout
     assert "ruff" in result.stdout
+    assert "duplicate" in result.stdout
+    assert "SuppressionReason.DUPLICATE" not in result.stdout
 
 
 def test_review_local_rejects_invalid_baseline_before_review(

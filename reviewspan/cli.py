@@ -25,6 +25,7 @@ from reviewspan.models import (
     SessionMode,
     SessionStatus,
     Severity,
+    SuppressionReason,
 )
 from reviewspan.profiles import detect_framework_profile
 from reviewspan.review import run_review
@@ -212,7 +213,7 @@ def render_review_summary(session: ReviewSession) -> None:
             suppressed.add_row(
                 f"{finding.path}:{finding.line}",
                 finding.final_title,
-                finding.suppression_reason or "unknown",
+                format_suppression_reason(finding.suppression_reason),
             )
         console.print(suppressed)
         if len(session.suppressed_findings) > 10:
@@ -220,7 +221,7 @@ def render_review_summary(session: ReviewSession) -> None:
                 f"[dim]+ {len(session.suppressed_findings) - 10} more suppressed finding(s)[/dim]"
             )
 
-        console.print(
+    console.print(
         f"[bold green]Created review session[/bold green] [cyan]{session.id}[/cyan] "
         f"({len(session.curated_findings)} finding(s), "
         f"{len(session.suppressed_findings)} suppressed)"
@@ -291,13 +292,25 @@ def render_reviewer_failure_summary(session: ReviewSession) -> None:
 
 def render_suppression_summary(session: ReviewSession) -> None:
     """Print deterministic gate suppression counts."""
-    counts = Counter(str(item.suppression_reason) for item in session.suppressed_findings)
+    counts = Counter(
+        format_suppression_reason(item.suppression_reason)
+        for item in session.suppressed_findings
+    )
     table = Table(title="Suppression Breakdown")
     table.add_column("Reason", no_wrap=True)
     table.add_column("Count", justify="right")
     for reason, count in sorted(counts.items()):
         table.add_row(reason, str(count))
     console.print(table)
+
+
+def format_suppression_reason(reason: SuppressionReason | str | None) -> str:
+    """Render suppression reasons without Python enum noise."""
+    if reason is None:
+        return "unknown"
+    if isinstance(reason, SuppressionReason):
+        return reason.value
+    return str(reason).removeprefix("SuppressionReason.").lower()
 
 
 def render_analyzer_summary(session: ReviewSession) -> None:
@@ -596,6 +609,27 @@ def review_local(
     repo_root: RepoRootReviewOption = None,
 ) -> None:
     """Review the current branch or working tree against a chosen baseline."""
+    execute_local_review(repo_root=repo_root)
+
+
+@app.command("local", hidden=True)
+def local_review_alias(
+    action: Annotated[
+        str,
+        typer.Argument(help="Compatibility alias. Use `review` to run local review."),
+    ] = "review",
+    repo_root: RepoRootReviewOption = None,
+) -> None:
+    """Compatibility alias for `reviewspan review local`."""
+    if action != "review":
+        typer.echo("Unknown local action. Did you mean `reviewspan review local`?")
+        raise typer.Exit(code=1)
+    typer.echo("Running `reviewspan review local`.")
+    execute_local_review(repo_root=repo_root)
+
+
+def execute_local_review(repo_root: Path | None = None) -> None:
+    """Run the local branch review workflow."""
     baseline = prompt_local_baseline()
     active_repo_root = repo_root or Path.cwd()
     try:
