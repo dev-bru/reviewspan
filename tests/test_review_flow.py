@@ -599,7 +599,10 @@ def test_run_review_emits_minimal_progress(monkeypatch, tmp_path: Path) -> None:
         ),
     )
     monkeypatch.setattr("reviewspan.review.discover_analyzers", lambda repo_root: [])
-    monkeypatch.setattr("reviewspan.review.run_analyzers", lambda repo_root, analyzers: [])
+    monkeypatch.setattr(
+        "reviewspan.review.run_analyzers",
+        lambda repo_root, analyzers, **kwargs: [],
+    )
     monkeypatch.setattr(
         "reviewspan.review.run_specialist_reviews",
         lambda repo_root, baseline, pr_ref, diff_index, graph_context, progress: [],
@@ -636,7 +639,10 @@ def test_run_review_forwards_cursor_role_progress(monkeypatch, tmp_path: Path) -
         ),
     )
     monkeypatch.setattr("reviewspan.review.discover_analyzers", lambda repo_root: [])
-    monkeypatch.setattr("reviewspan.review.run_analyzers", lambda repo_root, analyzers: [])
+    monkeypatch.setattr(
+        "reviewspan.review.run_analyzers",
+        lambda repo_root, analyzers, **kwargs: [],
+    )
 
     def fake_specialists(repo_root, baseline, pr_ref, diff_index, graph_context, progress):
         progress("cursor:logic-regression:running")
@@ -670,7 +676,10 @@ def test_run_review_marks_completed_with_warnings_for_reviewer_failure(
         ),
     )
     monkeypatch.setattr("reviewspan.review.discover_analyzers", lambda repo_root: [])
-    monkeypatch.setattr("reviewspan.review.run_analyzers", lambda repo_root, analyzers: [])
+    monkeypatch.setattr(
+        "reviewspan.review.run_analyzers",
+        lambda repo_root, analyzers, **kwargs: [],
+    )
 
     def fake_specialists(repo_root, baseline, pr_ref, diff_index, graph_context, progress):
         from reviewspan.models import SpecialistReviewResult
@@ -708,7 +717,10 @@ def test_run_review_marks_failed_when_all_reviewers_fail(monkeypatch, tmp_path: 
         ),
     )
     monkeypatch.setattr("reviewspan.review.discover_analyzers", lambda repo_root: [])
-    monkeypatch.setattr("reviewspan.review.run_analyzers", lambda repo_root, analyzers: [])
+    monkeypatch.setattr(
+        "reviewspan.review.run_analyzers",
+        lambda repo_root, analyzers, **kwargs: [],
+    )
 
     def fake_specialists(repo_root, baseline, pr_ref, diff_index, graph_context, progress):
         from reviewspan.models import SpecialistReviewResult

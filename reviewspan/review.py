@@ -311,11 +311,13 @@ def run_review(
     emit("Preparing graph context")
     trace("stage_started", "graph")
     graph_state = maybe_prepare_graph(repo_root, use_graph=use_graph, baseline=baseline)
+    if graph_state.graph_impact is not None:
+        graph_state.graph_impact.review_run_id = review_run_id
     trace("stage_succeeded", "graph", graph_state.reason)
     emit("Running analyzers")
     trace("stage_started", "analyzers")
     analyzers: list[AnalyzerSpec] = discover_analyzers(repo_root)
-    analyzer_results = run_analyzers(repo_root, analyzers)
+    analyzer_results = run_analyzers(repo_root, analyzers, diff_index=active_diff_index)
     trace("stage_succeeded", "analyzers")
     emit("Running Cursor specialist reviewers")
     trace("stage_started", "cursor_reviewers")
@@ -380,6 +382,9 @@ def run_review(
         judged_findings=judged,
         reviewer_failures=reviewer_failures,
     )
+    if session.graph_impact is not None:
+        session.graph_impact.review_run_id = session.review_run_id
+        session.graph_impact.session_id = session.id
     for item in runtrace:
         item.review_run_id = session.review_run_id
         item.session_id = session.id

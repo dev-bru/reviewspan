@@ -328,6 +328,12 @@ def render_analyzer_summary(session: ReviewSession) -> None:
             status = "[green]passed[/green]"
         else:
             status = "[red]failed[/red]"
+        if result.issue_count is not None:
+            status = (
+                f"{status} ({result.issue_count} total, "
+                f"{result.changed_file_issue_count or 0} changed-file, "
+                f"{result.changed_line_issue_count or 0} changed-line)"
+            )
         first_line = result.output.splitlines()[0] if result.output else "-"
         table.add_row(result.name, status, first_line[:120])
     console.print(table)

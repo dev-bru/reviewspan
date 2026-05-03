@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 from subprocess import CompletedProcess
 
-from reviewspan.analyzers import run_analyzers
+from reviewspan.analyzers import parse_mypy_locations, parse_ruff_locations, run_analyzers
 from reviewspan.cursor_runner import (
     PR_ONLY_ROLE,
     REVIEWER_ROLES,
@@ -39,6 +39,58 @@ def test_run_analyzers_captures_timeout(tmp_path: Path) -> None:
     assert results[0].name == "ruff"
     assert results[0].timed_out is True
     assert results[0].success is False
+
+
+def test_run_analyzers_counts_changed_file_and_changed_line_issues(tmp_path: Path) -> None:
+    analyzers = [
+        AnalyzerSpec(
+            name="ruff",
+            command=["ruff", "check", "."],
+            available=True,
+            path="/bin/ruff",
+        )
+    ]
+    diff_index = DiffIndex.from_text(
+        """diff --git a/app/service.py b/app/service.py
+--- a/app/service.py
++++ b/app/service.py
+@@ -9,0 +10,1 @@
++bad_call()
+"""
+    )
+
+    def fake_runner(*args, **kwargs):
+        return CompletedProcess(
+            args[0],
+            1,
+            stdout=(
+                "F821 Undefined name `bad_call`\n"
+                "  --> app/service.py:10:1\n"
+                "F401 unused import\n"
+                "  --> app/legacy.py:3:1\n"
+            ),
+            stderr="",
+        )
+
+    results = run_analyzers(
+        tmp_path,
+        analyzers,
+        runner=fake_runner,
+        diff_index=diff_index,
+    )
+
+    assert results[0].issue_count == 2
+    assert results[0].changed_file_issue_count == 1
+    assert results[0].changed_line_issue_count == 1
+
+
+def test_analyzer_location_parsers_handle_ruff_and_mypy_formats() -> None:
+    assert parse_ruff_locations("F401 unused\n  --> ./app/service.py:12:4") == [
+        ("app/service.py", 12)
+    ]
+    assert parse_mypy_locations(
+        'app/routers/uploads.py: error: Duplicate module named "uploads"'
+    ) == [("app/routers/uploads.py", None)]
 
 
 def test_build_reviewer_prompt_includes_framework_profile_guidance() -> None:

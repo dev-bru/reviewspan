@@ -97,6 +97,9 @@ class AnalyzerResult(BaseModel):
     available: bool
     success: bool
     timed_out: bool = False
+    issue_count: int | None = None
+    changed_file_issue_count: int | None = None
+    changed_line_issue_count: int | None = None
     output: str = ""
 
 
