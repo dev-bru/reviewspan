@@ -373,12 +373,11 @@ Later:
 - GitHub Action wrapper.
 - Local model judge/formatter layer after deterministic gates are stable.
 - SonarQube or similar evidence providers.
-- Public package release, CI, license, changelog, and contribution guide.
+- Public package release, CI, changelog, and contribution guide.
 
 See [docs/status-and-roadmap.md](docs/status-and-roadmap.md) and
 [docs/roadmap.md](docs/roadmap.md) for the detailed status and phased plan.
 
 ## License
 
-License has not been selected yet. Do not treat this repository as open-source until a
-license file is added.
+Reviewspan is released under the [MIT License](LICENSE).
