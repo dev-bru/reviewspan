@@ -34,6 +34,8 @@ Implemented:
 - Deterministic gates for diff location, changed line, confidence, evidence, rationale, duplicates, and test-only Major guardrails.
 - Structured `GraphImpact` conversion from `code-review-graph detect-changes`.
 - Fresh PR diff validation before building GitHub review payloads.
+- Analyzer summaries include total issue counts, changed-file counts, and changed-line counts
+  so repo-wide analyzer failures can be distinguished from branch-introduced issues.
 
 ## Current Gaps
 
@@ -47,6 +49,27 @@ Implemented:
 - Framework support is profile-level, not yet deep framework reasoning.
 - No public package release, CI, license, changelog, or public docs site.
 - No long-term learning from dismissed PR comments yet.
+
+## Enhancement Backlog
+
+These are the next concrete improvements identified from the Resume-Analyzer pilot runs:
+
+1. Improve analyzer wording so failures read as `repo failed, 0 changed-line issues` when
+   analyzer output is repo-wide but not introduced on changed lines.
+2. Add `reviewspan sessions inspect <session-id>` for a single artifact-health report:
+   session status, reviewer failures, analyzer diff impact, graph status, suppression
+   breakdown, and likely publishability.
+3. Add default triage recommendations per finding: `publish`, `downgrade`, `reject`, or
+   `needs-human-check`.
+4. Add triage rejection reasons and persist them for future learned-rule proposals.
+5. Tune gates so low-value `Minor` test-maintainability findings and weak edge-case
+   findings are hidden or separated unless the user asks for exploratory review.
+6. Add `.reviewspan/rules/` so repos can define local review policy, severity preferences,
+   and known acceptable patterns.
+7. Run pilot reviews on one FastAPI repo, one Django repo if available, and one Next.js
+   TypeScript repo before publishing the tool more broadly.
+8. Validate GitHub PR dry-run and publish using `env -u GITHUB_TOKEN gh ...` so Reviewspan
+   works with local `gh` keychain auth instead of stale environment tokens.
 
 ## Local Team Readiness Phase
 
